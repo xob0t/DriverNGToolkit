@@ -9,9 +9,10 @@ namespace ReHamster
 
     class CrashHandlerReporter
     {
-        std::intptr_t m_vectored{ 0 };
+        void* m_previousFilter{ nullptr };
+        bool m_installed{ false };
     public:
-        CrashHandlerReporter();
+        CrashHandlerReporter() = default;
         ~CrashHandlerReporter();
 
         void Install();

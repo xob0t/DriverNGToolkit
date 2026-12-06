@@ -99,23 +99,20 @@ static LONG WINAPI ExceptionFilterWin32(EXCEPTION_POINTERS* exceptionInfoFrame)
 {
     if (exceptionInfoFrame->ExceptionRecord->ExceptionCode < 0x80000000)
     {
-        return EXCEPTION_CONTINUE_EXECUTION;
+        return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    if (isExceptionRequierMiniDump(exceptionInfoFrame))
+    if (!isExceptionRequierMiniDump(exceptionInfoFrame))
     {
-        NotifyAboutException(exceptionInfoFrame);
+        return EXCEPTION_CONTINUE_SEARCH;
     }
 
+    NotifyAboutException(exceptionInfoFrame);
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
 namespace ReHamster
 {
-    CrashHandlerReporter::CrashHandlerReporter()
-    {
-    }
-
     void PureCallhandler(void)
     {
         MessageBox(
@@ -129,7 +126,12 @@ namespace ReHamster
     void CrashHandlerReporter::Install()
     {
         _set_purecall_handler(PureCallhandler);
-        m_vectored = reinterpret_cast<std::intptr_t>(AddVectoredExceptionHandler(0UL, ExceptionFilterWin32));
+        auto previous = SetUnhandledExceptionFilter(ExceptionFilterWin32);
+        if (previous != ExceptionFilterWin32)
+        {
+            m_previousFilter = reinterpret_cast<void*>(previous);
+        }
+        m_installed = true;
     }
 
     void CrashHandlerReporter::AddCrashFunc(CrashFunc onCrash)
@@ -139,6 +141,10 @@ namespace ReHamster
 
     CrashHandlerReporter::~CrashHandlerReporter()
     {
-        RemoveVectoredContinueHandler(reinterpret_cast<PVOID>(m_vectored));
+        if (m_installed)
+        {
+            SetUnhandledExceptionFilter(reinterpret_cast<LPTOP_LEVEL_EXCEPTION_FILTER>(m_previousFilter));
+            m_installed = false;
+        }
     }
 }

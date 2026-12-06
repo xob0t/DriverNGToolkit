@@ -3,6 +3,12 @@
 #include "d3d9_wrap.h"
 
 #include "Logger.h"
+#include "CrashHandlerReporter.h"
+
+namespace ReHamster
+{
+    extern CrashHandlerReporter crashHandlerReporter;
+}
 
 //-------------------------------------------------------------------------------------------------------------
 //
@@ -63,6 +69,10 @@ namespace Callbacks
         auto d3dCreate9Func = (D3DCreate9FuncType)Consts::kDirect3DCreate9JmpAddr;
     	
 		MsgInfo("Direct3DCreate9 captured, SDK version: %x\n", SDKVersion);
+        // Re-assert our unhandled exception filter after Driver.exe's CRT startup
+        // (__CxxSetUnhandledExceptionFilter at 0x00C47A7B, call at 0x00C47A80),
+        // which overwrites the top-level filter without chaining.
+        ReHamster::crashHandlerReporter.Install();
         IDirect3D9* d3d9factory = d3dCreate9Func(SDKVersion);
     	
         // TODO hook to the CreateDevice
