@@ -101,24 +101,24 @@ namespace HF
                     , m_oldMask(0x0)
                     , m_newMask(newMask)
             {
-                VirtualProtect(
+                m_inited = VirtualProtect(
                         (LPVOID)m_ptr,
                         (SIZE_T)m_size,
                         (DWORD)m_newMask,
                         (PDWORD)&m_oldMask
-                );
-                m_inited = true;
+                ) != 0;
             }
 
             [[maybe_unused]] ~VProtect()
             {
                 if (m_inited)
                 {
+                    DWORD ignored = 0;
                     VirtualProtect(
                             (LPVOID)m_ptr,
                             (SIZE_T)m_size,
                             (DWORD)m_oldMask,
-                            nullptr
+                            &ignored
                     );
                 }
             }
@@ -485,12 +485,11 @@ namespace HF
                 m_originalFunction = *reinterpret_cast<std::intptr_t*>(entity);
 
                 {
-                    MEMORY_BASIC_INFORMATION mbi;
-                    VirtualQuery((LPCVOID)entity, &mbi, sizeof(mbi));
-
-                    Win32::VProtect protect(reinterpret_cast<uint32_t>(mbi.BaseAddress),
-                                            mbi.RegionSize,
-                                            PAGE_READWRITE);
+                    Win32::VProtect protect(static_cast<uint32_t>(entity),
+                                            static_cast<uint32_t>(sizeof(std::intptr_t)),
+                                            PAGE_EXECUTE_READWRITE);
+                    if (!protect)
+                        return;
                     *reinterpret_cast<std::intptr_t*>(entity) = static_cast<std::intptr_t>(newAddr);
 
 //                    auto unprotect = [](void* region) -> int {
