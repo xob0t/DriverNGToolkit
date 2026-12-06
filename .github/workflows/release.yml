@@ -113,5 +113,6 @@ jobs:
           RELEASE_ARCHIVE: ${{ needs.build.outputs.archive }}
         run: |
           gh release create "$RELEASE_TAG" "dist/$RELEASE_ARCHIVE" "dist/SHA256SUMS.txt" \
+            --repo "$GITHUB_REPOSITORY" \
             --title "DriverNGHook $RELEASE_TAG" \
             --generate-notes
