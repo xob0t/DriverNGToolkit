@@ -74,6 +74,9 @@ local function TryLoadProfileSettings()
 		error("old Hook version used")
 		return
 	end
+	if DNGUserProfileName == "" then
+		return
+	end
 	
 	CustomProfileSettings.data = CreateCustomSaveData()
 	CustomProfileSettings.customDataLoaded = true
@@ -122,9 +125,11 @@ local function TryLoadProfileSettings()
 end
 
 local function TrySaveProfileSettings()
+	TryLoadProfileSettings()
+	if not CustomProfileSettings.customDataLoaded then
+		return
+	end
 	print("--------- SAVE CUSTOM PROFILE SETTINGS ---------")
-	
-	CustomProfileSettings.customDataLoaded = true
 	
 	local saveFileName = UserDocumentsPath..DNGUserProfileName..AUTOSAVE_CUSTOM_PATH
 	local file = io.open(saveFileName, "wb")
@@ -200,6 +205,7 @@ end
 
 -- PARAM<1,MissionID>Set mission owned
 CustomProfileSettings.SetMissionOwned = function(missionId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.missionOwned[missionId] = true
 end
 
@@ -214,6 +220,7 @@ end
 
 -- PARAM<1,MissionID>Set mission attempted
 CustomProfileSettings.SetMissionAttempted = function(missionId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.missionAttempted[missionId] = true
 end
 
@@ -228,6 +235,7 @@ end
 
 -- PARAM<1,MissionID>Set mission completed
 CustomProfileSettings.SetMissionCompleted = function(missionId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.missionCompleted[missionId] = true
 end
 
@@ -242,6 +250,7 @@ end
 
 -- PARAM<1,MissionID>Clears the newness of a mission
 CustomProfileSettings.ClearMissionNew = function(missionId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.missionNew[missionId] = false
 end
 
@@ -256,6 +265,7 @@ end
 
 -- PARAM<1,DareID>Set dare unlocked (also marks as new if not already unlocked)
 CustomProfileSettings.SetDareUnlocked = function(dareId)
+	TryLoadProfileSettings()
 	if not CustomProfileSettings.data.dareUnlocked[dareId] then
 		CustomProfileSettings.data.dareNew[dareId] = true
 	end
@@ -273,6 +283,7 @@ end
 
 -- PARAM<1,DareID>Set dare completed
 CustomProfileSettings.SetDareCompleted = function(dareId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.dareCompleted[dareId] = true
 end
 
@@ -287,6 +298,7 @@ end
 
 -- PARAM<1,DareID>Clear the newness of a dare
 CustomProfileSettings.ClearDareNew = function(dareId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.dareNew[dareId] = false
 end
 
@@ -301,6 +313,7 @@ end
 
 -- PARAM<3,ChallengeID,bool Activity, bool Movie>Set challenge unlocked (also marks as new if not already unlocked)
 CustomProfileSettings.SetChallengeUnlocked = function(challengeId, isActivity, isMovie)
+	TryLoadProfileSettings()
 	if not CustomProfileSettings.data.challengeUnlocked[challengeId] then
 		CustomProfileSettings.data.challengeNew[challengeId] = true
 	end
@@ -318,6 +331,7 @@ end
 
 -- PARAM<1,ChallengeID>Set challenge owned
 CustomProfileSettings.SetChallengeOwned = function(challengeId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.challengeOwned[challengeId] = true
 end
 
@@ -332,6 +346,7 @@ end
 
 -- PARAM<1,ChallengeID>Set challenge attempted
 CustomProfileSettings.SetChallengeAttempted = function(challengeId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.challengeAttempted[challengeId] = true
 end
 
@@ -346,6 +361,7 @@ end
 
 -- PARAM<1,ChallengeID>Set challenge completed
 CustomProfileSettings.SetChallengeCompleted = function(challengeId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.challengeCompleted[challengeId] = true
 end
 
@@ -360,6 +376,7 @@ end
 
 -- PARAM<1,ChallengeID>Clear the newness of a challenge
 CustomProfileSettings.ClearChallengeNew = function(challengeId)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.challengeNew[challengeId] = false
 end
 
@@ -374,6 +391,7 @@ end
 
 -- PARAM<1,CollectableID>Sets a collectable as unlocked
 CustomProfileSettings.SetCollectableUnlocked = function(collectableID)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.collectableUnlocked[collectableID] = true
 end
 
@@ -388,6 +406,7 @@ end
 
 -- PARAM<1,CollectableID>Sets a collectable as owned
 CustomProfileSettings.SetCollectableOwned = function(collectableID)
+	TryLoadProfileSettings()
 	CustomProfileSettings.data.collectableOwned[collectableID] = true
 end
 
