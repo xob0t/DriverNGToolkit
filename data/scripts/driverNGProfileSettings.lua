@@ -293,6 +293,9 @@ end
 -- PARAM<1,ChallengeID>Get whether a challenge has been unlocked
 CustomProfileSettings.GetChallengeUnlocked = function(challengeId)
 	TryLoadProfileSettings()
+	if CustomProfileSettings.data.challengeUnlocked[challengeId] ~= nil then
+		return CustomProfileSettings.data.challengeUnlocked[challengeId]
+	end
 	return nativeProfileSettings.GetChallengeUnlocked(challengeId)
 end
 
@@ -335,6 +338,9 @@ end
 -- PARAM<1,ChallengeID>Get whether a challenge has been completed
 CustomProfileSettings.GetChallengeCompleted = function(challengeId)
 	TryLoadProfileSettings()
+	if CustomProfileSettings.data.challengeCompleted[challengeId] ~= nil then
+		return CustomProfileSettings.data.challengeCompleted[challengeId]
+	end
 	return nativeProfileSettings.GetChallengeCompleted(challengeId)
 end
 
@@ -346,10 +352,10 @@ end
 -- PARAM<1,ChallengeID>Get whether a challenge is new or not
 CustomProfileSettings.GetChallengeNew = function(challengeId)
 	TryLoadProfileSettings()
-	if CustomProfileSettings.data.challengeCompleted[challengeId] ~= nil then
-		return CustomProfileSettings.data.challengeCompleted[challengeId]
+	if CustomProfileSettings.data.challengeNew[challengeId] ~= nil then
+		return CustomProfileSettings.data.challengeNew[challengeId]
 	end
-	return nativeProfileSettings.GetChallengeCompleted(challengeId)
+	return nativeProfileSettings.GetChallengeNew(challengeId)
 end
 
 -- PARAM<1,ChallengeID>Clear the newness of a challenge
