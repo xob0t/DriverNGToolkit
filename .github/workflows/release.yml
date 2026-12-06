@@ -1,0 +1,98 @@
+name: Release DriverNGHook
+
+on:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Generate VS2022 solution with Premake 5.0.0-beta2
+        run: |
+          $pmDir = Join-Path $env:RUNNER_TEMP 'premake5'
+          New-Item -ItemType Directory -Force $pmDir | Out-Null
+          $zip = Join-Path $pmDir 'premake.zip'
+          Invoke-WebRequest `
+            -Uri 'https://github.com/premake/premake-core/releases/download/v5.0.0-beta2/premake-5.0.0-beta2-windows.zip' `
+            -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $pmDir -Force
+          & (Join-Path $pmDir 'premake5.exe') vs2022
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build DriverNGHook (Release Win32)
+        run: |
+          msbuild project_vs2022\DriverNGHook.sln /p:Configuration=Release /p:Platform=Win32 /m /v:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $asi = Get-Item 'bin\x86\Release\DriverNGHook.asi'
+          Write-Host "Built $($asi.FullName) ($($asi.Length) bytes)"
+
+      - name: Package release archive
+        id: pkg
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
+          $safeTag = $tag -replace '[^A-Za-z0-9._-]', '_'
+          $archiveName = "DNGHook_$safeTag.7z"
+
+          $stage = Join-Path $env:RUNNER_TEMP 'dnghook-stage'
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force (Join-Path $stage 'plugins\DriverNGHook') | Out-Null
+          New-Item -ItemType Directory -Force $dist | Out-Null
+
+          Set-Content -Path (Join-Path $stage 'DriverNGHook_Console.bat') -Value 'start Driver.exe -console' -Encoding ASCII
+          Set-Content -Path (Join-Path $stage 'DriverNGHook_LuaTools.bat') -Value 'start Driver.exe -tools -console' -Encoding ASCII
+          Copy-Item 'bin\x86\Release\DriverNGHook.asi' (Join-Path $stage 'plugins\DriverNGHook.asi') -Force
+          Copy-Item 'data\scripts\*' (Join-Path $stage 'plugins\DriverNGHook') -Recurse -Force
+
+          $archivePath = Join-Path $dist $archiveName
+          Push-Location $stage
+          try {
+            & 7z a -t7z -m0=lzma2 -mf=BCJ -mx=9 -ms=on $archivePath *
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
+
+          $sha = (Get-FileHash -Algorithm SHA256 -Path $archivePath).Hash
+          "$sha  $archiveName" | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ASCII
+          Write-Host "Archive: $archiveName ($((Get-Item $archivePath).Length) bytes)"
+          Write-Host "SHA-256: $sha"
+
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "archive=$archiveName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "sha256=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.archive }}
+          path: dist/
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.pkg.outputs.tag }}
+          RELEASE_ARCHIVE: ${{ steps.pkg.outputs.archive }}
+        run: |
+          $archive = Join-Path 'dist' $env:RELEASE_ARCHIVE
+          $sums = Join-Path 'dist' 'SHA256SUMS.txt'
+          gh release create $env:RELEASE_TAG $archive $sums `
+            --title "DriverNGHook $env:RELEASE_TAG" `
+            --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
